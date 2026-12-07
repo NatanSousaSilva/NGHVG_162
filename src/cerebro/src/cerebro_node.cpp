@@ -8,14 +8,13 @@
 class Cerebro_Node : public rclcpp::Node {
 public:
     Cerebro_Node() : Node("cerebro_node") {
-
         // publishers
         pub_llm_ = this->create_publisher<std_msgs::msg::String>("cerebro/llm", 10);
         pub_loc_ = this->create_publisher<std_msgs::msg::String>("cerebro/localizacao", 10);
         pub_boc_ = this->create_publisher<std_msgs::msg::String>("cerebro/boca", 10);
         pub_olh_ = this->create_publisher<std_msgs::msg::String>("cerebro/olhos", 10);
-	pub_map_ = this->create_publisher<std_msgs::msg::String>("cerebro/mapeamento", 10);
-	pub_per_ = this->create_publisher<std_msgs::msg::String>("cerebro/pernas", 10);
+	    pub_map_ = this->create_publisher<std_msgs::msg::String>("cerebro/mapeamento", 10);
+	    pub_per_ = this->create_publisher<std_msgs::msg::String>("cerebro/pernas", 10);
 
         // subscriptions
         sub_llm_ = this->create_subscription<std_msgs::msg::String>(
@@ -23,16 +22,15 @@ public:
             std::bind(&Cerebro_Node::callback_llm, this, std::placeholders::_1)
         );
 
-	sub_map_ = this->create_subscription<std_msgs::msg::String>(
-	    "mapeamento/cerebro", 10,
-            std::bind(&Cerebro_Node::callback_mapeamento, this, std::placeholders::_1)
-	);
+        sub_map_ = this->create_subscription<std_msgs::msg::String>(
+            "mapeamento/cerebro", 10,
+                std::bind(&Cerebro_Node::callback_mapeamento, this, std::placeholders::_1)
+        );
 
-        RCLCPP_INFO(this->get_logger(), "Nó cerebro inicializado com sucesso.");
+        RCLCPP_INFO(this->get_logger(), "Cerebro inicializado");
     }
 
 private:
-
     // publishers
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr pub_llm_;
     rclcpp::Publisher<std_msgs::msg::String>::SharedPtr pub_loc_;
@@ -55,50 +53,46 @@ private:
     	std_msgs::msg::String msg_llm;
 
     	// =====
-
     	if (std::regex_search(texto, std::regex("(ande|vá|ir)"))){
             msg_llm.data =
             	"Identifique o local ou instrução na frase: '" + texto +
-            	"'. Formato: 'MOV-DESTINO:_____' ou 'MOV-DESTINO:NAO'. Caso seja uma instrução de andar medidas coloque nesse formato: 'MOV-DISTANCIA:valor_/[direcao]' onde '/' é o simbolo da medida. ";
+            	". Formato: 'MOV-DESTINO:_____' ou 'MOV-DESTINO:NAO'. Caso seja uma instrução de andar medidas coloque nesse formato: 'MOV-DISTANCIA:valor_/[direcao]' onde '/' é o simbolo da medida. ";
 
             pub_llm_->publish(msg_llm);
     	}
 
     	// =====
-
     	else if (std::regex_search(texto, std::regex("(procure|encontre|ache)"))){
             msg_llm.data =
             	"Identifique um nome na frase: '" + texto +
-            	"'. Formato: 'BUSCA-NOME:_____' ou 'BUSCA-NOME:NAO'.";
+            	". Formato: 'BUSCA-NOME:_____' ou 'BUSCA-NOME:NAO'.";
 
             pub_llm_->publish(msg_llm);
     	}
 
         // =====
-
     	else if (std::regex_search(texto, std::regex("(cadastre|cadastrar|meu nome é)"))){
             msg_llm.data =
             	"Identifique um nome na frase: '" + texto +
-            	"'. Formato: 'CADASTRO-NOME:_____' ou 'CADASTRO-NOME:NAO'.";
+            	". Formato: 'CADASTRO-NOME:_____' ou 'CADASTRO-NOME:NAO'.";
 
             pub_llm_->publish(msg_llm);
     	}
 
         // =====
-
     	else if (texto.find("MOV-") != std::string::npos){
             if (texto.find("DESTINO:") != std::string::npos){
-		msg_saida.data = "*" + texto.substr(13);
-		pub_per_->publish(msg_saida);
-	    }
-
-	    else if (texto.find("DISTANCIA:") != std::string::npos) {
-	    	msg_saida.data = texto.substr(15);
-		pub_per_->publish(msg_saida);
+                msg_saida.data = "*" + texto.substr(13);
+                pub_per_->publish(msg_saida);
             }
 
-    	}
+            else if (texto.find("DISTANCIA:") != std::string::npos) {
+                msg_saida.data = texto.substr(15);
+                pub_per_->publish(msg_saida);
+            }
+        }
 
+        // =====
         else if (texto.find("CADASTRO-NOME:") != std::string::npos){
             msg_saida.data = texto.substr(15);
             pub_olh_->publish(msg_saida);
@@ -110,7 +104,12 @@ private:
     	}
 
         // =====
+        else if (texto.find("FALA-BOCA:") != std::string::npos){
+            msg_saida.data = texto.substr(11);
+            pub_boc_->publish(msg_saida);
+    	}
 
+        // =====
     	else{
             msg_saida.data = texto;
             pub_boc_->publish(msg_saida);
@@ -120,7 +119,6 @@ private:
     void callback_mapeamento(const std_msgs::msg::String::SharedPtr msg) {
         RCLCPP_INFO(this->get_logger(),"%s", msg->data.c_str());
     }
-
 
 
     //--------
